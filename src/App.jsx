@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import HealthGrowNavbar from './components/HealthGrowNavbar.jsx'
 import HcmAgencyHero from './components/HcmAgencyHero.jsx'
 import HealthGrowServices from './components/HealthGrowServices.jsx'
@@ -14,59 +14,114 @@ import FluxPage from './components/ui3/FluxPage.jsx'
 import { Sparkles, Layers, Zap } from 'lucide-react'
 
 export default function App() {
-  // Default to UI 3 (HCM Cyber-Navy) as requested by user
-  const [activeUi, setActiveUi] = useState(() => {
+  // Parse UI from URL (query ?ui=1/2/3, hash #ui1/2/3) or localStorage
+  const getInitialUi = () => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
       const uiParam = params.get('ui')
       if (uiParam === '1' || uiParam === 'classic') return 'ui1'
       if (uiParam === '2' || uiParam === 'editorial') return 'ui2'
       if (uiParam === '3' || uiParam === 'cyber') return 'ui3'
+
+      const hash = window.location.hash.toLowerCase()
+      if (hash.includes('ui1') || hash.includes('classic')) return 'ui1'
+      if (hash.includes('ui2') || hash.includes('editorial')) return 'ui2'
+      if (hash.includes('ui3') || hash.includes('cyber')) return 'ui3'
+
+      const saved = localStorage.getItem('hcm_active_ui')
+      if (saved && ['ui1', 'ui2', 'ui3'].includes(saved)) return saved
     }
     return 'ui3'
-  })
+  }
+
+  const [activeUi, setActiveUi] = useState(getInitialUi)
+
+  const handleSwitchUi = (uiKey) => {
+    setActiveUi(uiKey)
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('hcm_active_ui', uiKey)
+        const num = uiKey === 'ui1' ? '1' : uiKey === 'ui2' ? '2' : '3'
+        const url = new URL(window.location.href)
+        url.searchParams.set('ui', num)
+        window.history.replaceState({}, '', url.toString())
+      } catch {}
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
+  // Sync state if user navigates with browser Back/Forward or changes URL
+  useEffect(() => {
+    const handleUrlChange = () => {
+      const params = new URLSearchParams(window.location.search)
+      const uiParam = params.get('ui')
+      if (uiParam === '1' || uiParam === 'classic') setActiveUi('ui1')
+      else if (uiParam === '2' || uiParam === 'editorial') setActiveUi('ui2')
+      else if (uiParam === '3' || uiParam === 'cyber') setActiveUi('ui3')
+      else {
+        const hash = window.location.hash.toLowerCase()
+        if (hash.includes('ui1')) setActiveUi('ui1')
+        else if (hash.includes('ui2')) setActiveUi('ui2')
+        else if (hash.includes('ui3')) setActiveUi('ui3')
+      }
+    }
+
+    window.addEventListener('popstate', handleUrlChange)
+    window.addEventListener('hashchange', handleUrlChange)
+    return () => {
+      window.removeEventListener('popstate', handleUrlChange)
+      window.removeEventListener('hashchange', handleUrlChange)
+    }
+  }, [])
 
   return (
     <div className="relative">
-      {/* Floating UI Switcher Banner - Positioned cleanly in bottom right alongside back-to-top */}
-      <aside aria-label="Version Switcher" className="fixed bottom-6 right-20 z-50 flex items-center gap-1.5 p-1.5 rounded-full bg-[#061828] border-2 border-[#fbe70a]/40 shadow-2xl text-white">
+      {/* Floating UI Switcher Banner - Visible in build and all environments */}
+      <aside
+        aria-label="Version Switcher"
+        className="fixed bottom-5 right-4 sm:right-8 z-[9999] flex items-center gap-1.5 p-1.5 sm:p-2 rounded-full bg-[#061828]/95 backdrop-blur-xl border-2 border-[#fbe70a]/60 shadow-[0_12px_40px_rgba(0,0,0,0.6)] text-white select-none"
+      >
+        <span className="text-[10px] uppercase tracking-wider font-extrabold text-[#fbe70a] px-2 hidden md:inline-block">
+          Switch UI:
+        </span>
+
         <button
-          onClick={() => setActiveUi('ui3')}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+          onClick={() => handleSwitchUi('ui3')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
             activeUi === 'ui3'
-              ? 'bg-[#fbe70a] text-[#072a46] shadow-sm'
-              : 'text-white/80 hover:text-white'
+              ? 'bg-[#fbe70a] text-[#072a46] shadow-[0_0_12px_rgba(251,231,10,0.5)]'
+              : 'text-white/80 hover:text-white hover:bg-white/10'
           }`}
-          title="Health Craft Media - Cyber-Navy Luxury Agency"
+          title="UI 3: Health Craft Media Cyber-Navy Luxury Agency"
         >
           <Zap className="w-3.5 h-3.5 text-[#072a46]" />
-          <span>UI 3: HCM Cyber-Navy</span>
+          <span>UI 3 <span className="hidden sm:inline">(Cyber)</span></span>
         </button>
 
         <button
-          onClick={() => setActiveUi('ui2')}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+          onClick={() => handleSwitchUi('ui2')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
             activeUi === 'ui2'
-              ? 'bg-[#fbe70a] text-[#072a46] shadow-sm'
-              : 'text-white/80 hover:text-white'
+              ? 'bg-[#fbe70a] text-[#072a46] shadow-[0_0_12px_rgba(251,231,10,0.5)]'
+              : 'text-white/80 hover:text-white hover:bg-white/10'
           }`}
-          title="Health Craft Media - Editorial Theme"
+          title="UI 2: Health Craft Media Editorial Magazine Theme"
         >
           <Sparkles className="w-3.5 h-3.5 text-[#072a46]" />
-          <span>UI 2</span>
+          <span>UI 2 <span className="hidden sm:inline">(Editorial)</span></span>
         </button>
 
         <button
-          onClick={() => setActiveUi('ui1')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+          onClick={() => handleSwitchUi('ui1')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
             activeUi === 'ui1'
-              ? 'bg-[#fbe70a] text-[#072a46] shadow-sm'
-              : 'text-white/80 hover:text-white'
+              ? 'bg-[#fbe70a] text-[#072a46] shadow-[0_0_12px_rgba(251,231,10,0.5)]'
+              : 'text-white/80 hover:text-white hover:bg-white/10'
           }`}
-          title="Health Craft Media - Original Agency Architecture"
+          title="UI 1: Health Craft Media Original Classic Agency"
         >
           <Layers className="w-3.5 h-3.5" />
-          <span>UI 1</span>
+          <span>UI 1 <span className="hidden sm:inline">(Classic)</span></span>
         </button>
       </aside>
 
